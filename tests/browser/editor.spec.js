@@ -49,13 +49,11 @@ test("demo, edits, history, tabs, STFT, playback and exports work after modulari
     { length: 8000 },
     (_, i) => 0.3 * Math.sin((2 * Math.PI * 400 * i) / 8000),
   );
-  await page
-    .locator("#file")
-    .setInputFiles({
-      name: "test-tone.wav",
-      mimeType: "audio/wav",
-      buffer: Buffer.from(encode(samples, 8000, "pcm16").buffer),
-    });
+  await page.locator("#file").setInputFiles({
+    name: "test-tone.wav",
+    mimeType: "audio/wav",
+    buffer: Buffer.from(encode(samples, 8000, "pcm16").buffer),
+  });
   await page.waitForFunction(
     () => window.__APP__.ST.s?.meta.name === "test-tone.wav",
   );
