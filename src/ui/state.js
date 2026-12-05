@@ -1,0 +1,37 @@
+/* ---------------- state ---------------- */
+const ST = {
+  s: null,
+  full: null,
+  seg: null,
+  domain: "fft",
+  shape: "hard",
+  exp: null,
+  selF: { f1: 950, f2: 1050 },
+  selTF: { t1: 2, t2: 4, f1: 900, f2: 1100 },
+  fftRedo: [],
+  stftRedo: [],
+  view: {
+    f0: 0,
+    f1: 4000,
+    axis: "lin",
+    y: "db",
+    floor: -120,
+    tfView: "edit",
+    tfRange: 90,
+    tfFmax: 4000,
+  },
+  tw: { t0: 0, t1: 1 },
+  region: null,
+  hover: null,
+  nfftMode: "N",
+  stftCfg: { L: 1024, H: 256, nfft: 1024, win: "hann" },
+  drawer: null,
+  disp: null,
+  img: {},
+  ver: 0,
+  checks: null,
+  selMade: { fft: true, stft: true },
+  hasEdit: false,
+};
+
+export { ST };

@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Frequency-Domain Audio Editor</title>
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/components.css" />
+    <link rel="stylesheet" href="./styles/pages.css" />
+  </head>
+  <body data-tab="demo">
+    <div id="grain" aria-hidden="true"></div>
+
+    <header id="top">
+      <div id="brand"><b id="brandText">Frequency-Domain Audio Editor</b></div>
+      <nav id="tabsNav" role="tablist" aria-label="Pages">
+        <button role="tab" data-tab="demo" class="on">Demo</button>
+        <button role="tab" data-tab="editor">Editor</button>
+        <button role="tab" data-tab="exp">Experiments</button>
+      </nav>
+      <div class="sp"></div>
+      <span id="course">Signals and Systems · Practice 07</span>
+    </header>
+
+    <div class="bar" id="edBar">
+      <span class="stp" data-step="1"><i>01</i></span>
+      <label
+        class="btn primary"
+        for="file"
+        id="loadBtn"
+        title="WAV, MP3 or M4A. You can also drop a file anywhere on the page."
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 11V2M4.5 5.5 8 2l3.5 3.5M2.5 10.5v3h11v-3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Load Audio
+      </label>
+      <input
+        type="file"
+        id="file"
+        accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac"
+        hidden
+      />
+      <div id="srcInfo"><b id="srcName">—</b><span id="srcMeta"></span></div>
+      <div class="sp"></div>
+      <div class="seg" id="domainSeg" role="tablist" aria-label="View">
+        <button data-dom="fft" class="on" role="tab">Spectrum</button
+        ><button data-dom="stft" role="tab">Spectrogram</button>
+      </div>
+      <button class="btn quiet" id="setBtn">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M2.5 4.5h7M12.5 4.5h1M2.5 11.5h1M6.5 11.5h7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
+          <circle
+            cx="11"
+            cy="4.5"
+            r="1.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <circle
+            cx="5"
+            cy="11.5"
+            r="1.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+        </svg>
+        Settings
+      </button>
+      <button class="btn solid" id="dlWav" title="Edited audio, 16-bit WAV">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 13.5h11"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Download Audio
+      </button>
+    </div>
+
+    <div class="bar" id="exBar">
+      <nav class="exsel" id="exSel" aria-label="Experiment"></nav>
+      <div class="sp"></div>
+      <button class="btn quiet" id="exJson">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 2v9M4.5 7.5 8 11l3.5-3.5M2.5 13.5h11"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Verification data (JSON)
+      </button>
+    </div>
+
+    <main id="ws">
+      <section id="stage">
+        <div id="demoHead">
+          <h1>
+            Select unwanted frequencies, remove them, and listen to the result.
+          </h1>
+        </div>
+
+        <div class="stagehead">
+          <span class="stp" data-step="2"><i>02</i>Select Frequencies</span>
+          <p id="hint"></p>
+          <div class="sp"></div>
+          <div class="viewctl" id="specCtl">
+            <button class="btn quiet sm" id="zoomSel">Zoom to selection</button>
+            <button class="btn quiet sm" id="zoomFull">Full range</button>
+          </div>
+          <div class="viewctl" id="tfCtl" hidden>
+            <span class="lab">Show</span>
+            <div
+              class="seg sm"
+              id="tfViewSeg"
+              role="group"
+              aria-label="Spectrogram view"
+            >
+              <button data-v="orig">Original</button
+              ><button data-v="edit" class="on">Edited</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot" id="plotWrap">
+          <canvas id="cv"></canvas>
+          <canvas
+            id="ov"
+            class="ov"
+            tabindex="0"
+            aria-label="Spectrum. Drag to select a frequency range."
+          ></canvas>
+          <div class="scan" id="edScan"></div>
+          <div id="readout"></div>
+          <div id="busy"></div>
+          <div id="stftErr" hidden></div>
+          <label id="empty" for="file"
+            ><b>Load an audio file to begin</b
+            ><span
+              >WAV, MP3 or M4A. You can also drop a file anywhere on this
+              page.</span
+            ></label
+          >
+        </div>
+
+        <div id="demoBar">
+          <button class="pbtn" id="dA" data-ab="A">
+            <span class="ic"
+              ><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M5 3.2v9.6L12.6 8z" fill="currentColor" /></svg
+              ><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z"
+                  fill="currentColor"
+                /></svg></span
+            ><span class="tx"><b>Play Original</b></span>
+          </button>
+          <button class="dmain" id="dRemove"><b>Remove Interference</b></button>
+          <button class="pbtn" id="dB" data-ab="B" disabled>
+            <span class="ic"
+              ><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M5 3.2v9.6L12.6 8z" fill="currentColor" /></svg
+              ><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z"
+                  fill="currentColor"
+                /></svg></span
+            ><span class="tx"><b>Play Edited</b></span>
+          </button>
+          <div class="sp"></div>
+          <div id="demoRes" class="off">
+            <div><small>Interference Reduction</small><b id="dRed">—</b></div>
+            <div><small>Melody Difference</small><b id="dMel">—</b></div>
+          </div>
+          <button class="btn quiet" id="toEditor">
+            Open Editor <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div class="wavehead">
+          <span class="h">Waveform</span>
+          <span class="key"><i class="k-orig"></i>Original</span>
+          <span class="key"><i class="k-edit"></i>Edited</span>
+          <span class="sub" id="waveScale"></span>
+          <div class="sp"></div>
+          <span id="status"></span>
+          <button
+            class="btn quiet sm"
+            id="tZoom"
+            title="Zoom to the marked region"
+          >
+            Zoom region
+          </button>
+          <button class="btn quiet sm" id="tFull">Full</button>
+        </div>
+        <div class="plot" id="waveWrap">
+          <canvas id="wv"></canvas>
+          <canvas
+            id="wvo"
+            class="ov"
+            aria-label="Waveforms. Click to jump, drag to mark a loop region."
+          ></canvas>
+        </div>
+      </section>
+
+      <aside id="panel">
+        <section class="pblk" id="selBlk">
+          <h3>
+            <span class="stp" data-step="3"><i>03</i></span
+            >Edit Selected Frequencies
+          </h3>
+          <div id="selBig"></div>
+          <div id="selSub"></div>
+          <div class="g2" id="selF">
+            <label class="fld"
+              ><span>From (Hz)</span><input type="number" id="f1" step="any"
+            /></label>
+            <label class="fld"
+              ><span>To (Hz)</span><input type="number" id="f2" step="any"
+            /></label>
+          </div>
+          <div class="g2" id="selT" hidden>
+            <label class="fld"
+              ><span>From (s)</span><input type="number" id="t1" step="any"
+            /></label>
+            <label class="fld"
+              ><span>To (s)</span><input type="number" id="t2" step="any"
+            /></label>
+          </div>
+        </section>
+
+        <section class="pblk" id="editBlk">
+          <button class="op rm" id="opRemove">
+            <b>Remove</b><small>Silence the selected range</small>
+          </button>
+          <div class="gainrow">
+            <label class="fld"
+              ><span>Adjust Gain</span>
+              <select id="gainSel" aria-label="Gain">
+                <option value="0.25">−12 dB</option>
+                <option value="0.5" selected>−6 dB</option>
+                <option value="0.7071067811865476">−3 dB</option>
+                <option value="1.4142135623730951">+3 dB</option>
+                <option value="2">+6 dB</option>
+                <option value="4">+12 dB</option>
+              </select>
+            </label>
+            <button class="btn" id="opGain">Apply</button>
+          </div>
+          <p class="tip" id="editTip">Apply an edit to hear the result.</p>
+          <div class="hbar">
+            <button class="btn sm" id="undo" title="Undo (⌘Z)">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M5.5 3 2.5 6l3 3M3 6h6.5a4 4 0 0 1 0 8H7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+              >Undo
+            </button>
+            <button class="btn sm" id="reset" title="Remove all edits">
+              Reset
+            </button>
+          </div>
+          <p class="edits" id="hist"></p>
+        </section>
+
+        <section class="pblk" id="expPanel"></section>
+      </aside>
+    </main>
+
+    <footer id="player" aria-label="Playback">
+      <span class="stp" data-step="4"><i>04</i>Listen &amp; Compare</span>
+      <div id="ab" class="pb" role="group" aria-label="Listen">
+        <button class="pbtn on" data-ab="A">
+          <span class="ic"
+            ><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5 3.2v9.6L12.6 8z" fill="currentColor" /></svg
+            ><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z"
+                fill="currentColor"
+              /></svg></span
+          ><span class="tx"><b>Original</b></span>
+        </button>
+        <button class="pbtn" data-ab="B">
+          <span class="ic"
+            ><svg class="i-play" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M5 3.2v9.6L12.6 8z" fill="currentColor" /></svg
+            ><svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M4.5 3h2.6v10H4.5zM8.9 3h2.6v10H8.9z"
+                fill="currentColor"
+              /></svg></span
+          ><span class="tx"><b>Edited</b></span>
+        </button>
+      </div>
+      <div id="prog" role="slider" aria-label="Playback position" tabindex="0">
+        <div class="track">
+          <div class="fill"></div>
+          <div class="mark"></div>
+          <div class="knob"></div>
+        </div>
+      </div>
+      <span id="time">0:00.0 / 0:00.0</span>
+      <label
+        class="chk tog"
+        title="Loop the region marked on the waveform (drag on it), or the whole clip"
+        ><input type="checkbox" id="loop" /> Loop</label
+      >
+      <div class="vol">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" fill="currentColor" />
+          <path
+            d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.4 3.8a6 6 0 0 1 0 8.4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          type="range"
+          id="vol"
+          min="0"
+          max="1"
+          step="0.01"
+          value="0.5"
+          aria-label="Volume"
+        />
+        <span id="volDb"></span>
+      </div>
+    </footer>
+
+    <div id="scrim" hidden></div>
+    <aside id="setDrawer" class="drawer narrow" aria-label="Settings">
+      <header>
+        <div><h2>Settings</h2></div>
+        <div class="sp"></div>
+        <button class="btn sm" id="setClose">Close <kbd>Esc</kbd></button>
+      </header>
+      <div class="advbody">
+        <fieldset>
+          <legend>Frequency axis</legend>
+          <div
+            class="seg sm"
+            id="axisSeg"
+            role="group"
+            aria-label="Frequency axis"
+          >
+            <button data-axis="lin">Linear</button
+            ><button data-axis="log">Log</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Mask shape</legend>
+          <div class="seg sm" id="shapeSeg">
+            <button data-shape="hard" class="on">Hard</button
+            ><button data-shape="smooth">Smooth</button>
+          </div>
+          <div class="g2" id="smoothF" hidden>
+            <label class="fld"
+              ><span>Ramp width (Hz)</span
+              ><input type="number" id="wF" value="50" min="0" step="any"
+            /></label>
+            <label class="fld" id="wTwrap"
+              ><span>Ramp width (s)</span
+              ><input type="number" id="wT" value="0.05" min="0" step="any"
+            /></label>
+          </div>
+          <p class="note" id="shapeNote"></p>
+          <label class="chk"
+            ><input type="checkbox" id="snap" checked />
+            <span id="snapLab">Snap edges to FFT bins</span></label
+          >
+          <div class="bins" id="binInfo"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Exact gain factors</legend>
+          <div class="g2">
+            <label class="fld"
+              ><span>Attenuate ×</span
+              ><input
+                type="number"
+                id="gAtt"
+                value="0.5"
+                min="0"
+                max="1"
+                step="0.05"
+            /></label>
+            <label class="fld"
+              ><span>Amplify ×</span
+              ><input
+                type="number"
+                id="gAmp"
+                value="2"
+                min="1"
+                max="100"
+                step="0.1"
+            /></label>
+          </div>
+          <p class="note" id="gNote"></p>
+        </fieldset>
+        <fieldset id="fftBlk">
+          <legend>FFT</legend>
+          <label class="fld"
+            ><span>FFT length</span>
+            <select id="nfftMode">
+              <option value="N">N_fft = N (no zero padding)</option>
+              <option value="p2">next power of two (zero-pad)</option>
+              <option value="p2x2">2 × next power of two</option>
+            </select></label
+          >
+          <p class="note" id="fftNote"></p>
+        </fieldset>
+        <fieldset id="stftBlk">
+          <legend>STFT <span id="stftState"></span></legend>
+          <div class="g2">
+            <label class="fld"
+              ><span>Window</span
+              ><select id="sWin">
+                <option value="hann">Hann (periodic)</option>
+                <option value="hamming">Hamming (periodic)</option>
+                <option value="blackman">Blackman (periodic)</option>
+                <option value="rect">Rectangular</option>
+              </select></label
+            >
+            <label class="fld"
+              ><span>Window length L</span
+              ><select id="sL">
+                <option>256</option>
+                <option>512</option>
+                <option selected>1024</option>
+                <option>2048</option>
+                <option>4096</option>
+              </select></label
+            >
+            <label class="fld"
+              ><span>Hop H (samples)</span
+              ><input type="number" id="sH" value="256" min="1" step="1"
+            /></label>
+            <label class="fld"
+              ><span>STFT FFT size</span
+              ><select id="sN">
+                <option>256</option>
+                <option>512</option>
+                <option selected>1024</option>
+                <option>2048</option>
+                <option>4096</option>
+                <option>8192</option>
+              </select></label
+            >
+          </div>
+          <div class="row">
+            <button class="btn sm" id="sApply">Apply STFT parameters</button
+            ><span class="note" id="sOverlap"></span>
+          </div>
+          <p class="note" id="stftNote"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Display</legend>
+          <div class="g2">
+            <label class="fld"
+              ><span>Spectrum scale</span
+              ><select id="yScale">
+                <option value="db">dB</option>
+                <option value="lin">Linear</option>
+              </select></label
+            >
+            <label class="fld"
+              ><span>dB floor</span
+              ><select id="dbFloor">
+                <option>-80</option>
+                <option selected>-120</option>
+                <option>-200</option>
+                <option>-320</option>
+              </select></label
+            >
+            <label class="fld"
+              ><span>Spectrogram range (dB)</span
+              ><select id="tfRange">
+                <option>60</option>
+                <option selected>90</option>
+                <option>120</option>
+              </select></label
+            >
+            <label class="fld"
+              ><span>Spectrogram f max (Hz)</span
+              ><input id="tfFmax" type="number" step="100"
+            /></label>
+          </div>
+          <label class="chk"
+            ><input type="checkbox" id="showMask" /> Show spectrogram mask
+            G[m,k] instead of |S|</label
+          >
+          <label class="chk"
+            ><input type="checkbox" id="showDiff" /> Show difference waveform y
+            − x</label
+          >
+        </fieldset>
+        <fieldset id="segBlk" hidden>
+          <legend>Audio segment</legend>
+          <div class="g2">
+            <label class="fld"
+              ><span>Start (s)</span
+              ><input type="number" id="segStart" step="0.1" min="0"
+            /></label>
+            <label class="fld"
+              ><span>Length (s)</span
+              ><input type="number" id="segLen" step="0.1" min="0.05"
+            /></label>
+            <label class="fld"
+              ><span>Stereo → mono</span
+              ><select id="segMono"></select
+            ></label>
+            <div class="fld">
+              <span>&nbsp;</span
+              ><button class="btn sm" id="segApply">Apply segment</button>
+            </div>
+          </div>
+          <p class="note" id="segNote"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Playback</legend>
+          <label class="chk"
+            ><input type="checkbox" id="safeGain" checked /> Common safe gain
+            for Original and Edited</label
+          >
+          <p class="note" id="gainNote"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Listening</legend>
+          <label
+            class="chk"
+            title="Alternate Original and Edited while playing: once per pass for clips up to 2.5 s, otherwise every 2 s"
+            ><input type="checkbox" id="autoAB" /> Auto A/B switching</label
+          >
+        </fieldset>
+        <fieldset>
+          <legend>Other downloads</legend>
+          <div class="xlist">
+            <button class="btn sm" data-x="wavf">
+              Edited · WAV 32-bit float
+            </button>
+            <button class="btn sm" data-x="orig">
+              Original · WAV 32-bit float
+            </button>
+          </div>
+        </fieldset>
+      </div>
+    </aside>
+    <div id="drop" aria-hidden="true">
+      <div>Drop an audio file to load it</div>
+    </div>
+    <div id="toast" role="status"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,565 @@
+/* =====================================================================
+   Three pages in one file: Demo / Editor / Experiments.
+   Each page shows only what its task needs; the rest is not rendered.
+   ===================================================================== */
+#top {
+  flex: none;
+  gap: 34px;
+  padding: 0 28px;
+  height: 58px;
+}
+#brand b {
+  font-size: 20px;
+}
+#tabsNav {
+  display: flex;
+  gap: 4px;
+  align-self: stretch;
+}
+#tabsNav button {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0 14px;
+  cursor: pointer;
+  font: 600 10.5px/1 var(--f);
+  font-stretch: 118%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+#tabsNav button::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.25s;
+}
+#tabsNav button:hover {
+  color: var(--ink);
+}
+#tabsNav button.on {
+  color: var(--ink);
+}
+#tabsNav button.on::after {
+  transform: scaleX(1);
+}
+#course {
+  font: 540 9.5px/1 var(--f);
+  font-stretch: 122%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.bar {
+  flex: none;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--bg);
+  min-width: 0;
+}
+body[data-tab="editor"] #edBar,
+body[data-tab="exp"] #exBar {
+  display: flex;
+}
+#edBar #srcInfo {
+  margin-left: 4px;
+}
+#edBar .seg button {
+  height: 30px;
+  padding: 0 16px;
+}
+#ws {
+  flex: 1;
+  min-height: 0;
+}
+#player {
+  flex: none;
+}
+
+/* ---- Demo ---- */
+#demoHead,
+#demoBar {
+  display: none;
+}
+body[data-tab="demo"] #ws {
+  grid-template-columns: minmax(0, 1fr);
+}
+body[data-tab="demo"] #panel,
+body[data-tab="demo"] #player,
+body[data-tab="demo"] .stagehead,
+body[data-tab="demo"] .wavehead,
+body[data-tab="demo"] #waveWrap {
+  display: none;
+}
+body[data-tab="demo"] #stage {
+  border-right: 0;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 40px;
+}
+body[data-tab="demo"] #demoHead {
+  display: block;
+  padding: clamp(22px, 5vh, 52px) 0 clamp(16px, 3vh, 28px);
+}
+#demoHead h1 {
+  margin: 0;
+  font: 680 clamp(24px, 2.75vw, 40px)/1.1 var(--f);
+  font-stretch: 76%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+body[data-tab="demo"] #plotWrap {
+  margin: 0;
+}
+body[data-tab="demo"] #demoBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(16px, 3vh, 28px) 0 clamp(20px, 4vh, 40px);
+}
+#demoBar .pbtn {
+  height: 52px;
+  padding: 0 22px 0 7px;
+}
+#demoBar .pbtn .ic {
+  width: 38px;
+  height: 38px;
+}
+#demoBar .pbtn b {
+  font-size: 15px;
+}
+#demoBar .pbtn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+.dmain {
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  font-family: var(--f);
+  box-shadow:
+    0 1px 0 rgba(31, 30, 35, 0.18),
+    0 10px 24px -14px rgba(166, 85, 83, 0.9);
+  transition: background 0.15s;
+}
+.dmain b {
+  font: 650 15px/1 var(--f);
+  font-stretch: 90%;
+}
+.dmain:hover {
+  background: var(--accent-2);
+}
+.dmain.done {
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+  border: 1.5px solid var(--line-2);
+}
+.dmain.done:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+#demoRes {
+  display: flex;
+  gap: 34px;
+  margin-right: 18px;
+  transition: opacity 0.3s;
+}
+#demoRes.off {
+  opacity: 0;
+  visibility: hidden;
+}
+#demoRes small {
+  display: block;
+  font: 560 9.5px/1 var(--f);
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: 7px;
+}
+#demoRes b {
+  font: 680 28px/1 var(--f);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+#demoRes div:first-child b {
+  color: var(--accent);
+}
+
+/* ---- play buttons (player bar: compact) ---- */
+#player {
+  gap: 18px;
+  padding: 10px 28px;
+}
+#player .pbtn {
+  height: 40px;
+  padding: 0 16px 0 5px;
+}
+#player .pbtn .ic {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---- Editor panel ---- */
+#expPanel {
+  display: none;
+}
+body[data-tab="exp"] #selBlk,
+body[data-tab="exp"] #editBlk {
+  display: none;
+}
+body[data-tab="exp"] #expPanel {
+  display: block;
+}
+body[data-tab="exp"] #hint,
+body[data-tab="exp"] #specCtl {
+  display: none;
+}
+#editBlk .op {
+  margin-bottom: 14px;
+}
+.gainrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.gainrow .btn {
+  height: 34px;
+}
+.edits {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.xlist {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#setDrawer .advbody {
+  padding: 8px 26px 26px;
+}
+
+/* ---- Experiments ---- */
+.exsel {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.exsel button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 16px 0 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  font: 600 13px/1 var(--f);
+  font-stretch: 90%;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.exsel button i {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  font: 650 11px/1 var(--f);
+  font-style: normal;
+}
+.exsel button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.exsel button.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.exsel button.on i {
+  border-color: rgba(250, 249, 247, 0.5);
+}
+#expPanel {
+  padding: 22px 22px 24px;
+}
+#expPanel .xk {
+  font: 560 9.5px/1 var(--f);
+  font-stretch: 125%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+#expPanel h2 {
+  margin: 8px 0 10px;
+  font: 680 24px/1.05 var(--f);
+  font-stretch: 78%;
+}
+#expPanel .xp {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#expPanel .xsig {
+  margin: 0 0 18px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.xops {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.xop {
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-2);
+  background: transparent;
+  cursor: pointer;
+  font: 640 13.5px/1 var(--f);
+  font-stretch: 88%;
+  color: var(--ink-2);
+  text-align: left;
+  padding: 0 18px;
+}
+.xop.next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.xop.next:hover {
+  background: var(--accent-2);
+}
+.xop.done {
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+.xop:disabled {
+  cursor: default;
+}
+.xop:disabled:not(.done) {
+  opacity: 0.45;
+}
+.xwarn {
+  font-size: 12px;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+.xres {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.xres th {
+  font: 560 9px/1 var(--f);
+  font-stretch: 122%;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  text-align: right;
+  padding: 0 0 8px 6px;
+  border-bottom: 1px solid var(--ink);
+}
+.xres td {
+  padding: 8px 0 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.xres td:first-child,
+.xres th:first-child {
+  text-align: left;
+  padding-left: 0;
+  white-space: normal;
+  color: var(--ink);
+}
+.xres td:nth-child(3) {
+  font-weight: 640;
+}
+.xnote {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin: 10px 0 0;
+}
+body[data-tab="exp"] {
+  --panel: 340px;
+}
+
+/* ---- Editor guidance: steps, states, feedback ---- */
+.stp {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font: 620 12.5px/1 var(--f);
+  font-stretch: 92%;
+  color: var(--ink-3);
+  white-space: nowrap;
+  flex: none;
+  transition: color 0.2s;
+}
+body[data-tab="editor"] .stp {
+  display: inline-flex;
+}
+.stp i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font: 650 10.5px/1 var(--f);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.stp.done {
+  color: var(--ink-2);
+}
+.stp.done i {
+  border-color: var(--ink-2);
+  color: var(--ink-2);
+}
+.stp.cur {
+  color: var(--accent);
+}
+.stp.cur i {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+#edBar .stp {
+  margin-right: -4px;
+}
+body[data-tab="editor"] #selBlk {
+  border-bottom: 0;
+  padding-bottom: 6px;
+}
+body[data-tab="editor"] #editBlk {
+  padding-top: 6px;
+}
+#selBig.none {
+  font-size: 17px;
+  color: var(--ink-3);
+}
+.tip {
+  margin: -2px 0 12px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.tip[hidden] {
+  display: none;
+}
+#loadBtn:not(.primary) {
+  height: 34px;
+}
+#player .pbtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+#player .pbtn:disabled .ic {
+  background: var(--ink-3);
+}
+#panel.flash #selBlk,
+#panel.flash #editBlk {
+  animation: pflash 1.2s ease-out;
+}
+@keyframes pflash {
+  0% {
+    background: rgba(166, 85, 83, 0.12);
+  }
+  100% {
+    background: transparent;
+  }
+}
+#ab .pbtn.pulse {
+  animation: bpulse 1.5s ease-out;
+}
+@keyframes bpulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(166, 85, 83, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(166, 85, 83, 0);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel.flash #selBlk,
+  #panel.flash #editBlk,
+  #ab .pbtn.pulse {
+    animation: none;
+  }
+}
+#empty {
+  display: none;
+}
+body.noaudio[data-tab="editor"] #empty {
+  position: absolute;
+  inset: 18px 22px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: 14px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+#empty:hover {
+  border-color: var(--accent);
+}
+#empty b {
+  font: 680 24px/1 var(--f);
+  font-stretch: 80%;
+}
+#empty span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+body.noaudio[data-tab="editor"] #hint,
+body.noaudio[data-tab="editor"] #specCtl,
+body.noaudio[data-tab="editor"] #tfCtl {
+  visibility: hidden;
+}
+#player .pbtn:disabled.on {
+  background: var(--white);
+  border-color: var(--line-2);
+  color: var(--ink-2);
+}
